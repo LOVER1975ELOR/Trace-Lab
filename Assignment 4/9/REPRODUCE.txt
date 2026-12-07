@@ -1,0 +1,38 @@
+Lab 9 — AF_XDP
+
+Lab9_Short_FA.pdf gives the commands for the three exercises. The complete
+Persian guide describes the socket, maps, queues and userspace processing.
+Inspect results/01-terminal-app.log, 02-terminal-network.log and
+03-terminal-capture.log together. Run sha256sum -c SHA256SUMS from this
+folder to verify the submitted files.
+
+Prepare a working checkout from this lab directory:
+
+  lab_dir=$PWD
+  git clone https://github.com/xdp-project/xdp-tutorial.git xdp-tutorial
+  cd xdp-tutorial
+  git checkout --detach 4e2bf5658434e8ae12f281b9b182bb188766a319
+  git submodule update --init --recursive
+  ./configure
+  make
+  cd advanced03-AF_XDP
+  make af_xdp_user af_xdp_kern.o
+  cp af_xdp_user af_xdp_user.false
+  cp "$lab_dir"/src/advanced03-AF_XDP/*.c .
+  make af_xdp_user af_xdp_kern.o
+  cp af_xdp_user af_xdp_user.true
+
+Use setup_dependencies.org in that checkout for compiler, library and tool
+prerequisites. The upstream userspace source at the pinned revision has
+the echo-reply branch disabled (false). The submitted source enables it
+(true). Use af_xdp_user.false in exercises 1 and 2, adding --filename
+af_xdp_kern.o only for exercise 2. Use af_xdp_user.true with the default
+XDP program for exercise 3. Follow the guide for interface creation,
+ping, simultaneous tcpdump, and teardown.
+
+record_lab9.py is the original recorder. Its REPO setting assumes the
+author's course directory layout. To use it elsewhere, point REPO at
+your built checkout, run it as your normal user with sudo available,
+and keep recorded results in their own directory. The network log
+includes the original baseline failure, isolated-server workaround,
+and final cleanup commands after the original teardown returned an error.

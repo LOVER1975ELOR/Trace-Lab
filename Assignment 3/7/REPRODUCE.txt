@@ -1,0 +1,23 @@
+Lab 7 — ICMP packet latency
+
+Read Lab7_LTTng_Kernel_Packet_Latency_INTEGRATED_FINAL_EN.pdf. The
+reference session for its numerical results is 04_icmp_time. From this
+directory you can inspect it without starting a recording:
+
+  babeltrace logs/lttng/04_icmp_time | wc -l
+  grep -F 'name = "l7veth_' logs/lttng/04_icmp_time_events.txt | head
+  sha256sum -c SHA256SUMS
+
+The CTF recording decodes to 212 events. The saved text export also
+contains blank lines. In Trace Compass import logs/lttng/04_icmp_time/kernel
+as an LTTng kernel trace. Keep the metadata, per-CPU streams and index
+directory together. Search for skbaddr 0xFFFF8F3907079500 to follow the
+first request from l7veth_tx to l7veth_rx. Match IPv4 endpoints, packet
+identity and direction before subtracting timestamps.
+
+To repeat, use the report's namespace setup, integrated LTTng session and
+cleanup commands. Substitute your lab working directory for the original
+absolute path. The recorded environment used Ubuntu 6.17.0-40-generic,
+LTTng 2.13.11 with kernel tracing, Babeltrace, iproute2 and ping. The two
+namespace interfaces used 10.207.0.1/30 and 10.207.0.2/30. The
+integrated_demo example writes a new session separately from 04_icmp_time.

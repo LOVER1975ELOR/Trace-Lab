@@ -1,0 +1,22 @@
+Lab 6 — struct net_device and nested transmit calls
+
+Read Lab6_net_device_study_guide_FINAL_EN.pdf. The original trace is
+logs/ftrace/06_net_device_function_graph.txt (43,936 lines). Inspect it
+without kernel privileges:
+
+  wc -l logs/ftrace/06_net_device_function_graph.txt
+  grep -m 5 -A 20 'veth_xmit()' logs/ftrace/06_net_device_function_graph.txt
+  sha256sum -c SHA256SUMS
+
+For a fresh capture follow the numbered commands in the PDF, substituting
+your working directory for the original lab6 path. The recording used
+Ubuntu kernel 6.17.0-40-generic, tracefs function_graph, iproute2 and ping.
+Create the veth pair and receiver namespace, select dev_hard_start_xmit as
+the graph root, start tracing, ping the peer, then stop and save the graph.
+Use a fresh output directory to keep the reference recording intact.
+
+For the source walkthrough inspect include/linux/netdevice.h,
+net/core/dev.c and drivers/net/veth.c in Linux source. The directory
+under /usr/src in the guide is specific to the installed Ubuntu headers.
+The saved trace identifies nested function calls. The exact revision of
+the source tree used for the original walkthrough was not recorded.

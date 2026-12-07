@@ -1,0 +1,298 @@
+==============================================================================
+ASSIGNMENT 4 — Router A | live XDP statistics and reachability
+==============================================================================
+
+## Terminal identity and interfaces ##
+$ tty
+/dev/pts/6
+Session PID 31476 | 2026-12-07T12:42:16.770+03:30
+$ ip -br address show dev l8t_rt_a
+l8t_rt_a@if2     UP             10.11.6.1/24 fc00:dead:cafe:6::1/64 fe80::6ca4:e5ff:fe95:b6a4/64 
+$ ip -n l8t_rt_a -br address show dev veth0
+veth0@if7        UP             10.11.6.2/24 fc00:dead:cafe:6::2/64 fe80::7cad:85ff:fe52:fc3b/64 
+
+## Start continuous xdp_stats on the host-facing router port ##
+$ stdbuf -oL -eL ./xdp_stats -d l8t_rt_a   # samples printed together below
+First sample recorded at 2026-12-07T12:42:17.079+03:30
+
+## Inner to inner | ping the other two namespaces ##
+2026-12-07T12:42:46.483+03:30
+$ ip netns exec l8t_rt_a ping -4 -n -c 3 -i 0.2 -W 2 10.11.7.2
+PING 10.11.7.2 (10.11.7.2) 56(84) bytes of data.
+64 bytes from 10.11.7.2: icmp_seq=1 ttl=63 time=0.038 ms
+64 bytes from 10.11.7.2: icmp_seq=2 ttl=63 time=0.047 ms
+64 bytes from 10.11.7.2: icmp_seq=3 ttl=63 time=0.047 ms
+
+--- 10.11.7.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 412ms
+rtt min/avg/max/mdev = 0.038/0.044/0.047/0.004 ms
+$ ip netns exec l8t_rt_a ping -6 -n -c 3 -i 0.2 -W 2 fc00:dead:cafe:7::2
+PING fc00:dead:cafe:7::2 (fc00:dead:cafe:7::2) 56 data bytes
+64 bytes from fc00:dead:cafe:7::2: icmp_seq=1 ttl=63 time=0.044 ms
+64 bytes from fc00:dead:cafe:7::2: icmp_seq=2 ttl=63 time=0.061 ms
+64 bytes from fc00:dead:cafe:7::2: icmp_seq=3 ttl=63 time=0.030 ms
+
+--- fc00:dead:cafe:7::2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 411ms
+rtt min/avg/max/mdev = 0.030/0.045/0.061/0.012 ms
+$ ip netns exec l8t_rt_a ping -4 -n -c 3 -i 0.2 -W 2 10.11.8.2
+PING 10.11.8.2 (10.11.8.2) 56(84) bytes of data.
+64 bytes from 10.11.8.2: icmp_seq=1 ttl=63 time=0.050 ms
+64 bytes from 10.11.8.2: icmp_seq=2 ttl=63 time=0.055 ms
+64 bytes from 10.11.8.2: icmp_seq=3 ttl=63 time=0.057 ms
+
+--- 10.11.8.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 411ms
+rtt min/avg/max/mdev = 0.050/0.054/0.057/0.003 ms
+$ ip netns exec l8t_rt_a ping -6 -n -c 3 -i 0.2 -W 2 fc00:dead:cafe:8::2
+PING fc00:dead:cafe:8::2 (fc00:dead:cafe:8::2) 56 data bytes
+64 bytes from fc00:dead:cafe:8::2: icmp_seq=1 ttl=63 time=0.041 ms
+64 bytes from fc00:dead:cafe:8::2: icmp_seq=2 ttl=63 time=0.050 ms
+64 bytes from fc00:dead:cafe:8::2: icmp_seq=3 ttl=63 time=0.050 ms
+
+--- fc00:dead:cafe:8::2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 412ms
+rtt min/avg/max/mdev = 0.041/0.047/0.050/0.004 ms
+
+## Inner to outer | ping all three router addresses ##
+2026-12-07T12:42:48.447+03:30
+$ ip netns exec l8t_rt_a ping -4 -n -c 3 -i 0.2 -W 2 10.11.6.1
+PING 10.11.6.1 (10.11.6.1) 56(84) bytes of data.
+64 bytes from 10.11.6.1: icmp_seq=1 ttl=64 time=0.040 ms
+64 bytes from 10.11.6.1: icmp_seq=2 ttl=64 time=0.049 ms
+64 bytes from 10.11.6.1: icmp_seq=3 ttl=64 time=0.034 ms
+
+--- 10.11.6.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 408ms
+rtt min/avg/max/mdev = 0.034/0.041/0.049/0.006 ms
+$ ip netns exec l8t_rt_a ping -6 -n -c 3 -i 0.2 -W 2 fc00:dead:cafe:6::1
+PING fc00:dead:cafe:6::1 (fc00:dead:cafe:6::1) 56 data bytes
+64 bytes from fc00:dead:cafe:6::1: icmp_seq=1 ttl=64 time=0.028 ms
+64 bytes from fc00:dead:cafe:6::1: icmp_seq=2 ttl=64 time=0.044 ms
+64 bytes from fc00:dead:cafe:6::1: icmp_seq=3 ttl=64 time=0.040 ms
+
+--- fc00:dead:cafe:6::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 409ms
+rtt min/avg/max/mdev = 0.028/0.037/0.044/0.006 ms
+$ ip netns exec l8t_rt_a ping -4 -n -c 3 -i 0.2 -W 2 10.11.7.1
+PING 10.11.7.1 (10.11.7.1) 56(84) bytes of data.
+64 bytes from 10.11.7.1: icmp_seq=1 ttl=64 time=0.038 ms
+64 bytes from 10.11.7.1: icmp_seq=2 ttl=64 time=0.051 ms
+64 bytes from 10.11.7.1: icmp_seq=3 ttl=64 time=0.043 ms
+
+--- 10.11.7.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 410ms
+rtt min/avg/max/mdev = 0.038/0.044/0.051/0.005 ms
+$ ip netns exec l8t_rt_a ping -6 -n -c 3 -i 0.2 -W 2 fc00:dead:cafe:7::1
+PING fc00:dead:cafe:7::1 (fc00:dead:cafe:7::1) 56 data bytes
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=1 ttl=64 time=0.032 ms
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=2 ttl=64 time=0.058 ms
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=3 ttl=64 time=0.041 ms
+
+--- fc00:dead:cafe:7::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 411ms
+rtt min/avg/max/mdev = 0.032/0.043/0.058/0.010 ms
+$ ip netns exec l8t_rt_a ping -4 -n -c 3 -i 0.2 -W 2 10.11.8.1
+PING 10.11.8.1 (10.11.8.1) 56(84) bytes of data.
+64 bytes from 10.11.8.1: icmp_seq=1 ttl=64 time=0.030 ms
+64 bytes from 10.11.8.1: icmp_seq=2 ttl=64 time=0.035 ms
+64 bytes from 10.11.8.1: icmp_seq=3 ttl=64 time=0.036 ms
+
+--- 10.11.8.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 412ms
+rtt min/avg/max/mdev = 0.030/0.033/0.036/0.002 ms
+$ ip netns exec l8t_rt_a ping -6 -n -c 3 -i 0.2 -W 2 fc00:dead:cafe:8::1
+PING fc00:dead:cafe:8::1 (fc00:dead:cafe:8::1) 56 data bytes
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=1 ttl=64 time=0.043 ms
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=2 ttl=64 time=0.055 ms
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=3 ttl=64 time=0.054 ms
+
+--- fc00:dead:cafe:8::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 410ms
+rtt min/avg/max/mdev = 0.043/0.050/0.055/0.005 ms
+
+## Outer to outer | bind the host source and ping both other host addresses ##
+2026-12-07T12:42:51.140+03:30
+$ ping -4 -n -c 3 -i 0.2 -W 2 -I 10.11.6.1 10.11.7.1
+PING 10.11.7.1 (10.11.7.1) from 10.11.6.1 : 56(84) bytes of data.
+64 bytes from 10.11.7.1: icmp_seq=1 ttl=64 time=0.028 ms
+64 bytes from 10.11.7.1: icmp_seq=2 ttl=64 time=0.033 ms
+64 bytes from 10.11.7.1: icmp_seq=3 ttl=64 time=0.027 ms
+
+--- 10.11.7.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 413ms
+rtt min/avg/max/mdev = 0.027/0.029/0.033/0.002 ms
+$ ping -6 -n -c 3 -i 0.2 -W 2 -I fc00:dead:cafe:6::1 fc00:dead:cafe:7::1
+PING fc00:dead:cafe:7::1 (fc00:dead:cafe:7::1) from fc00:dead:cafe:6::1 : 56 data bytes
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=1 ttl=64 time=0.028 ms
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=2 ttl=64 time=0.024 ms
+64 bytes from fc00:dead:cafe:7::1: icmp_seq=3 ttl=64 time=0.031 ms
+
+--- fc00:dead:cafe:7::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 414ms
+rtt min/avg/max/mdev = 0.024/0.027/0.031/0.003 ms
+$ ping -4 -n -c 3 -i 0.2 -W 2 -I 10.11.6.1 10.11.8.1
+PING 10.11.8.1 (10.11.8.1) from 10.11.6.1 : 56(84) bytes of data.
+64 bytes from 10.11.8.1: icmp_seq=1 ttl=64 time=0.029 ms
+64 bytes from 10.11.8.1: icmp_seq=2 ttl=64 time=0.070 ms
+64 bytes from 10.11.8.1: icmp_seq=3 ttl=64 time=0.032 ms
+
+--- 10.11.8.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 413ms
+rtt min/avg/max/mdev = 0.029/0.043/0.070/0.018 ms
+$ ping -6 -n -c 3 -i 0.2 -W 2 -I fc00:dead:cafe:6::1 fc00:dead:cafe:8::1
+PING fc00:dead:cafe:8::1 (fc00:dead:cafe:8::1) from fc00:dead:cafe:6::1 : 56 data bytes
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=1 ttl=64 time=0.031 ms
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=2 ttl=64 time=0.034 ms
+64 bytes from fc00:dead:cafe:8::1: icmp_seq=3 ttl=64 time=0.056 ms
+
+--- fc00:dead:cafe:8::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 413ms
+rtt min/avg/max/mdev = 0.031/0.040/0.056/0.011 ms
+
+## Continuous xdp_stats output in collection order ##
+
+Collecting stats from BPF map
+ - BPF map (bpf_map_type:6) id:337 name:xdp_stats_map key_size:4 value_size:16 max_entries:5
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:0.250251
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:0.250219
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:0.250220
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:0.250221
+XDP_REDIRECT           0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:0.250222
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000250
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000257
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000257
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000258
+XDP_REDIRECT           2 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000258
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000391
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000386
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000385
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000384
+XDP_REDIRECT           5 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000384
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000234
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000233
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000233
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000233
+XDP_REDIRECT           6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000233
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000186
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000185
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000184
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000184
+XDP_REDIRECT           6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000183
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000363
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000370
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000372
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000373
+XDP_REDIRECT           8 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000374
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000360
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000354
+XDP_PASS               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000352
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000350
+XDP_REDIRECT          11 pkts (         1 pps)           1 Kbytes (     0 Mbits/s) period:2.000349
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000305
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000311
+XDP_PASS               2 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000313
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000315
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000316
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000426
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000423
+XDP_PASS               5 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000422
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000421
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000420
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000307
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000465
+XDP_PASS               8 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000467
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000467
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000468
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000355
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000192
+XDP_PASS              11 pkts (         1 pps)           1 Kbytes (     0 Mbits/s) period:2.000190
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000188
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000187
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000313
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000317
+XDP_PASS              12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000318
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000319
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000320
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000264
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000260
+XDP_PASS              12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000259
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000258
+XDP_REDIRECT          12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000257
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000162
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000164
+XDP_PASS              12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000165
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000166
+XDP_REDIRECT          13 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000166
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000200
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000197
+XDP_PASS              12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000197
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000195
+XDP_REDIRECT          16 pkts (         1 pps)           1 Kbytes (     0 Mbits/s) period:2.000195
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000217
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000217
+XDP_PASS              12 pkts (         0 pps)           1 Kbytes (     0 Mbits/s) period:2.000217
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000217
+XDP_REDIRECT          30 pkts (         7 pps)           3 Kbytes (     0 Mbits/s) period:2.000217
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000226
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000225
+XDP_PASS              16 pkts (         2 pps)           1 Kbytes (     0 Mbits/s) period:2.000225
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000225
+XDP_REDIRECT          42 pkts (         6 pps)           4 Kbytes (     0 Mbits/s) period:2.000225
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000265
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000282
+XDP_PASS              30 pkts (         7 pps)           3 Kbytes (     0 Mbits/s) period:2.000281
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000282
+XDP_REDIRECT          42 pkts (         0 pps)           4 Kbytes (     0 Mbits/s) period:2.000282
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000156
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000140
+XDP_PASS              30 pkts (         0 pps)           3 Kbytes (     0 Mbits/s) period:2.000140
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000140
+XDP_REDIRECT          42 pkts (         0 pps)           4 Kbytes (     0 Mbits/s) period:2.000140
+
+XDP-action  
+XDP_ABORTED            0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000205
+XDP_DROP               0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000205
+XDP_PASS              30 pkts (         0 pps)           3 Kbytes (     0 Mbits/s) period:2.000205
+XDP_TX                 0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000205
+XDP_REDIRECT          42 pkts (         0 pps)           4 Kbytes (     0 Mbits/s) period:2.000205
+
+
+Monitor stopped at 2026-12-07T12:42:55.311+03:30

@@ -1,0 +1,377 @@
+## Terminal 1 — shared setup and AF_XDP application ##
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ pwd
+/home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ uname -r
+6.17.0-40-generic
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ ls -lh
+total 136K
+-rw-rw-r-- 1 elor elor  284 Nov 30 15:13 Makefile
+-rw-rw-r-- 1 elor elor  12K Nov 30 15:13 README.org
+-rw-rw-r-- 1 elor elor  915 Nov 30 15:13 af_xdp_kern.c
+-rw-rw-r-- 1 elor elor 7.3K Dec  3 15:46 af_xdp_kern.o
+-rwxrwxr-x 1 elor elor  91K Dec  6 19:25 af_xdp_user
+-rw-rw-r-- 1 elor elor  16K Dec  6 19:25 af_xdp_user.c
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ git status --short
+ M af_xdp_user.c
+ M ../packet03-redirecting/xdp_prog_kern.c
+ M ../packet03-redirecting/xdp_prog_user.c
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ git rev-parse --short HEAD
+4e2bf56
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ git diff -- af_xdp_user.c
+diff --git a/advanced03-AF_XDP/af_xdp_user.c b/advanced03-AF_XDP/af_xdp_user.c
+index fbc603d..6c656fa 100644
+--- a/advanced03-AF_XDP/af_xdp_user.c
++++ b/advanced03-AF_XDP/af_xdp_user.c
+@@ -290,7 +290,7 @@ static bool process_packet(struct xsk_socket_info *xsk,
+ 	 *   ICMPV6_ECHO_REPLY
+ 	 * - Recalculate the icmp checksum */
+ 
+-	if (false) {
++	if (true) {
+ 		int ret;
+ 		uint32_t tx_idx = 0;
+ 		uint8_t tmp_mac[ETH_ALEN];
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ pkg-config --modversion libbpf libxdp
+1.3.0
+1.4.2
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ bash -c 'command -v clang make ip tcpdump bpftool'
+/usr/bin/clang
+/usr/bin/make
+/usr/sbin/ip
+/usr/bin/tcpdump
+/usr/sbin/bpftool
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh alias
+WARNING: Creating sudo alias; be careful, this script WILL execute arbitrary programs
+
+alias t='sudo /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh'
+[exit 0]
+
+## Build for assignments 1 and 2 — keep echo replies disabled ##
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/advanced03-AF_XDP $ git clone --quiet --shared --no-checkout /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e
+
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e $ git checkout --quiet --detach 4e2bf56
+
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e $ cp /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/config.mk /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/config.mk
+
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ ls -lh
+total 36K
+-rw-rw-r-- 1 elor elor 284 Dec  7 11:59 Makefile
+-rw-rw-r-- 1 elor elor 12K Dec  7 11:59 README.org
+-rw-rw-r-- 1 elor elor 915 Dec  7 11:59 af_xdp_kern.c
+-rw-rw-r-- 1 elor elor 16K Dec  7 11:59 af_xdp_user.c
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ grep -n 'if (false)' af_xdp_user.c
+293:	if (false) {
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ git diff -- af_xdp_user.c
+
+[exit 0]
+
+[2026-12-07T11:59:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ make af_xdp_user af_xdp_kern.o
+    CC       common_params.o
+    CC       common_user_bpf_xdp.o
+    CC       af_xdp_user
+    CLANG    af_xdp_kern.o
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ cp af_xdp_user af_xdp_user.false
+
+[exit 0]
+
+## Build for assignment 3 — enable echo replies ##
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sed -i 's/if (false) {/if (true) {/' af_xdp_user.c
+
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ grep -n 'if (true)' af_xdp_user.c
+293:	if (true) {
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ git diff -- af_xdp_user.c
+diff --git a/advanced03-AF_XDP/af_xdp_user.c b/advanced03-AF_XDP/af_xdp_user.c
+index fbc603d..6c656fa 100644
+--- a/advanced03-AF_XDP/af_xdp_user.c
++++ b/advanced03-AF_XDP/af_xdp_user.c
+@@ -290,7 +290,7 @@ static bool process_packet(struct xsk_socket_info *xsk,
+ 	 *   ICMPV6_ECHO_REPLY
+ 	 * - Recalculate the icmp checksum */
+ 
+-	if (false) {
++	if (true) {
+ 		int ret;
+ 		uint32_t tx_idx = 0;
+ 		uint8_t tmp_mac[ETH_ALEN];
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ make af_xdp_user af_xdp_kern.o
+    CC       af_xdp_user
+make: 'af_xdp_kern.o' is up to date.
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ cp af_xdp_user af_xdp_user.true
+
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sed -n 279,343p af_xdp_user.c
+static bool process_packet(struct xsk_socket_info *xsk,
+			   uint64_t addr, uint32_t len)
+{
+	uint8_t *pkt = xsk_umem__get_data(xsk->umem->buffer, addr);
+
+	/* Lesson#3: Write an IPv6 ICMP ECHO parser to send responses
+	 *
+	 * Some assumptions to make it easier:
+	 * - No VLAN handling
+	 * - Only if nexthdr is ICMP
+	 * - Just return all data with MAC/IP swapped, and type set to
+	 *   ICMPV6_ECHO_REPLY
+	 * - Recalculate the icmp checksum */
+
+	if (true) {
+		int ret;
+		uint32_t tx_idx = 0;
+		uint8_t tmp_mac[ETH_ALEN];
+		struct in6_addr tmp_ip;
+		struct ethhdr *eth = (struct ethhdr *) pkt;
+		struct ipv6hdr *ipv6 = (struct ipv6hdr *) (eth + 1);
+		struct icmp6hdr *icmp = (struct icmp6hdr *) (ipv6 + 1);
+
+		if (ntohs(eth->h_proto) != ETH_P_IPV6 ||
+		    len < (sizeof(*eth) + sizeof(*ipv6) + sizeof(*icmp)) ||
+		    ipv6->nexthdr != IPPROTO_ICMPV6 ||
+		    icmp->icmp6_type != ICMPV6_ECHO_REQUEST)
+			return false;
+
+		memcpy(tmp_mac, eth->h_dest, ETH_ALEN);
+		memcpy(eth->h_dest, eth->h_source, ETH_ALEN);
+		memcpy(eth->h_source, tmp_mac, ETH_ALEN);
+
+		memcpy(&tmp_ip, &ipv6->saddr, sizeof(tmp_ip));
+		memcpy(&ipv6->saddr, &ipv6->daddr, sizeof(tmp_ip));
+		memcpy(&ipv6->daddr, &tmp_ip, sizeof(tmp_ip));
+
+		icmp->icmp6_type = ICMPV6_ECHO_REPLY;
+
+		csum_replace2(&icmp->icmp6_cksum,
+			      htons(ICMPV6_ECHO_REQUEST << 8),
+			      htons(ICMPV6_ECHO_REPLY << 8));
+
+		/* Here we sent the packet out of the receive port. Note that
+		 * we allocate one entry and schedule it. Your design would be
+		 * faster if you do batch processing/transmission */
+
+		ret = xsk_ring_prod__reserve(&xsk->tx, 1, &tx_idx);
+		if (ret != 1) {
+			/* No more transmit slots, drop the packet */
+			return false;
+		}
+
+		xsk_ring_prod__tx_desc(&xsk->tx, tx_idx)->addr = addr;
+		xsk_ring_prod__tx_desc(&xsk->tx, tx_idx)->len = len;
+		xsk_ring_prod__submit(&xsk->tx, 1);
+		xsk->outstanding_tx++;
+
+		xsk->stats.tx_bytes += len;
+		xsk->stats.tx_packets++;
+		return true;
+	}
+
+	return false;
+}
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ ls -lh af_xdp_kern.o af_xdp_user.false af_xdp_user.true
+-rw-rw-r-- 1 elor elor 7.4K Dec  7 11:59 af_xdp_kern.o
+-rwxrwxr-x 1 elor elor  88K Dec  7 11:59 af_xdp_user.false
+-rwxrwxr-x 1 elor elor  91K Dec  7 11:59 af_xdp_user.true
+[exit 0]
+
+[2026-12-07T11:59:50+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sha256sum af_xdp_kern.o af_xdp_user.false af_xdp_user.true
+48d923d465e7d88133bd17a4b72c54fc1659934749362ac64c8d53eb19f58f35  af_xdp_kern.o
+78e9f91fc845f5c75b0f377284076932382dc2665dd4df0a86d0f49613ddc51f  af_xdp_user.false
+996f26094908d15fbf40bea6b3f6d82b4a6f95f9e20a34409162cc4304c4f004  af_xdp_user.true
+[exit 0]
+
+############################################################
+# ASSIGNMENT 1 STARTS HERE
+############################################################
+
+## Assignment 1 — receive all six requests, transmit zero replies ##
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 timeout -s INT -k 4 22 stdbuf -oL -eL ./af_xdp_user.false -d veth-adv03
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libxdp: No bpffs found at /sys/fs/bpf
+libxdp: Can't use dispatcher without a working bpffs
+libxdp: Falling back to loading single prog without dispatcher
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+AF_XDP RX:             2 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000329
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000329
+
+AF_XDP RX:             4 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000259
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000259
+
+AF_XDP RX:             6 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000247
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000247
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000122
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000122
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000128
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000128
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000245
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000245
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000235
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000235
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000123
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000123
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000250
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000250
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000191
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000191
+
+libxdp: No bpffs found at /sys/fs/bpf
+libxdp: No XDP dispatcher found on ifindex 19
+Unable to get xdp_dispatcher program: No such file or directory
+Couldn't detach XDP program on iface 'veth-adv03' : (1)
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.981115
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.981115
+
+[2026-12-07T12:02:17+03:30] [exit 124; timeout sends SIGINT at 22 seconds]
+
+############################################################
+# ASSIGNMENT 2 STARTS HERE
+############################################################
+
+## Assignment 2 — receive four redirected packets, transmit zero replies ##
+[2026-12-07T12:02:19+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 timeout -s INT -k 4 22 stdbuf -oL -eL ./af_xdp_user.false -d veth-adv03 --filename af_xdp_kern.o
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libxdp: No bpffs found at /sys/fs/bpf
+libxdp: Can't use dispatcher without a working bpffs
+libxdp: Falling back to loading single prog without dispatcher
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+AF_XDP RX:             1 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000315
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000315
+
+AF_XDP RX:             2 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000251
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000251
+
+AF_XDP RX:             3 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000255
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000255
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000127
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000127
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000157
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000157
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000239
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000239
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000171
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000171
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000257
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000257
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000243
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000243
+
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000240
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000240
+
+libbpf: Kernel error message: Active program does not match expected
+libxdp: Error attaching XDP program to ifindex 19: File exists
+Unable to detach XDP program: Resource temporarily unavailable
+Couldn't detach XDP program on iface 'veth-adv03' : (1)
+AF_XDP RX:             4 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.985768
+       TX:             0 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.985768
+
+[2026-12-07T12:02:41+03:30] [exit 124; timeout sends SIGINT at 22 seconds]
+
+############################################################
+# ASSIGNMENT 3 STARTS HERE
+############################################################
+
+## Assignment 3 — receive six requests and transmit six replies ##
+[2026-12-07T12:02:43+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 timeout -s INT -k 4 22 stdbuf -oL -eL ./af_xdp_user.true -d veth-adv03
+libbpf: elf: skipping unrecognized data section(8) .xdp_run_config
+libbpf: elf: skipping unrecognized data section(9) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+libxdp: No bpffs found at /sys/fs/bpf
+libxdp: Can't use dispatcher without a working bpffs
+libxdp: Falling back to loading single prog without dispatcher
+libbpf: elf: skipping unrecognized data section(7) xdp_metadata
+AF_XDP RX:             2 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000358
+       TX:             2 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000358
+
+AF_XDP RX:             4 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000267
+       TX:             4 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000267
+
+AF_XDP RX:             6 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000122
+       TX:             6 pkts (         1 pps)           0 Kbytes (     0 Mbits/s) period:2.000122
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000124
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000124
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000123
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000123
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000146
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000146
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000195
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000195
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000170
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000170
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000243
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000243
+
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000168
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:2.000168
+
+libxdp: No bpffs found at /sys/fs/bpf
+libbpf: Kernel error message: Active program does not match expected
+libxdp: Error attaching XDP program to ifindex 19: File exists
+Unable to detach XDP program: Resource temporarily unavailable
+Couldn't detach XDP program on iface 'veth-adv03' : (1)
+AF_XDP RX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.986975
+       TX:             6 pkts (         0 pps)           0 Kbytes (     0 Mbits/s) period:1.986975
+
+libxdp: No XDP dispatcher found on ifindex 19
+[2026-12-07T12:03:05+03:30] [exit 124; timeout sends SIGINT at 22 seconds]
+

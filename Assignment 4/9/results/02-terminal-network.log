@@ -1,0 +1,384 @@
+## Terminal 2 — network setup and sudo access ##
+[2026-12-07T12:00:08+03:30] $ sudo -v (authentication in the local terminal)
+[exit 0]
+
+[2026-12-07T12:00:14+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n true
+
+[exit 0]
+
+## Initial setup — the host-side ping failed ##
+[2026-12-07T12:00:14+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns list
+
+[exit 0]
+
+[2026-12-07T12:00:14+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n cat /tmp/xdp-tutorial-testlab/current
+cat: /tmp/xdp-tutorial-testlab/current: No such file or directory
+[exit 1]
+
+[2026-12-07T12:00:14+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh status
+Currently selected environment: None
+
+All existing environments:
+  No environments exist
+[exit 0]
+
+[2026-12-07T12:00:14+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh setup -n veth-adv03
+Setting up new environment 'veth-adv03'
+Setup environment 'veth-adv03' with peer ip fc00:dead:cafe:1::2.
+Waiting for interface configuration to settle...
+
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+[exit 1]
+
+## Resume the network checks ##
+[2026-12-07T12:01:44+03:30] $ sudo -v (authentication in the local terminal)
+[exit 0]
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n true
+
+[exit 0]
+
+## Retry the host-side baseline ##
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns list
+veth-adv03 (id: 2)
+[exit 0]
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n cat /tmp/xdp-tutorial-testlab/current
+veth-adv03
+[exit 0]
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh status
+Currently selected environment: veth-adv03
+  Namespace:      veth-adv03 (id: 2)
+  Prefix:         fc00:dead:cafe:1::/64
+  Iface:          veth-adv03@if2 UP fc00:dead:cafe:1::1/64 fe80::4097:4ff:fe96:5843/64 
+
+All existing environments:
+  veth-adv03
+[exit 0]
+Resuming the test interface created by this run after the setup ping failed.
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- status
+Currently selected environment: veth-adv03
+  Namespace:      veth-adv03 (id: 2)
+  Prefix:         fc00:dead:cafe:1::/64
+  Iface:          veth-adv03@if2 UP fc00:dead:cafe:1::1/64 fe80::4097:4ff:fe96:5843/64 
+
+All existing environments:
+  veth-adv03
+[exit 0]
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ ip -br addr show dev veth-adv03
+veth-adv03@if2   UP             fc00:dead:cafe:1::1/64 fe80::4097:4ff:fe96:5843/64
+[exit 0]
+
+[2026-12-07T12:01:48+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+veth0@if19       UP             fc00:dead:cafe:1::2/64 fe80::1cfd:7fff:fe94:f16d/64
+[exit 0]
+
+[2026-12-07T12:01:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ ip -o link show dev veth-adv03
+19: veth-adv03@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\    link/ether 42:97:04:96:58:43 brd ff:ff:ff:ff:ff:ff link-netns veth-adv03
+[exit 0]
+
+[2026-12-07T12:01:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -o link show dev veth0
+2: veth0@if19: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\    link/ether 1e:fd:7f:94:f1:6d brd ff:ff:ff:ff:ff:ff link-netnsid 0
+[exit 0]
+
+[2026-12-07T12:01:49+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 3 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2071ms
+[exit 1]
+
+## Set up the isolated server — baseline succeeds with 3 of 3 replies ##
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns add l9srv-cb8608
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip link set veth-adv03 netns l9srv-cb8608
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip link set lo up
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip link set veth-adv03 up
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -o -6 addr show dev veth0 scope global
+2: veth0    inet6 fc00:dead:cafe:1::2/64 scope global \       valid_lft forever preferred_lft forever
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -o link show veth0
+2: veth0@if19: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\    link/ether 1e:fd:7f:94:f1:6d brd ff:ff:ff:ff:ff:ff link-netns l9srv-cb8608
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -6 addr replace fc00:dead:cafe:1::1/64 dev veth-adv03 nodad
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -6 neigh replace fc00:dead:cafe:1::2 lladdr 1e:fd:7f:94:f1:6d dev veth-adv03 nud permanent
+
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -br addr show veth-adv03
+veth-adv03@if2   UP             fc00:dead:cafe:1::1/64 fe80::4097:4ff:fe96:5843/64
+[exit 0]
+
+[2026-12-07T12:01:53+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 3 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=1 ttl=64 time=0.048 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.052 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=3 ttl=64 time=0.108 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2087ms
+rtt min/avg/max/mdev = 0.048/0.069/0.108/0.027 ms
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -6 route
+fc00:dead:cafe:1::/64 dev veth0 proto kernel metric 256 pref medium
+fc00:dead:cafe::/48 via fc00:dead:cafe:1::1 dev veth0 metric 1024 pref medium
+fe80::/64 dev veth0 proto kernel metric 256 pref medium
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip -n veth-adv03 -6 neigh show
+fc00:dead:cafe:1::1 dev veth0 lladdr 42:97:04:96:58:43 PERMANENT
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -6 route show dev veth-adv03
+fc00:dead:cafe:1::/64 proto kernel metric 256 pref medium
+fe80::/64 proto kernel metric 256 pref medium
+[exit 0]
+
+############################################################
+# ASSIGNMENT 1 STARTS HERE
+############################################################
+
+## Assignment 1 — six pings, zero replies ##
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             <No XDP program loaded!>
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             xsk_def_prog      native   91   11d92dfb60f84200
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -d link show dev veth-adv03
+19: veth-adv03@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 xdp qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 42:97:04:96:58:43 brd ff:ff:ff:ff:ff:ff link-netns veth-adv03 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 
+    veth addrgenmode eui64 numtxqueues 16 numrxqueues 16 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 
+    prog/xdp id 91 name xsk_def_prog tag 11d92dfb60f84200 jited load_time 582260075887 created_by_uid 0 btf_id 252
+[exit 0]
+
+[2026-12-07T12:01:55+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 6 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+6 packets transmitted, 0 received, 100% packet loss, time 5114ms
+[exit 1]
+
+## After stopping the app — check detachment and ping again ##
+[2026-12-07T12:02:17+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             <No XDP program loaded!>
+[exit 0]
+
+[2026-12-07T12:02:17+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 3 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=1 ttl=64 time=0.031 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.085 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=3 ttl=64 time=0.053 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2050ms
+rtt min/avg/max/mdev = 0.031/0.056/0.085/0.022 ms
+[exit 0]
+
+############################################################
+# ASSIGNMENT 2 STARTS HERE
+############################################################
+
+## Assignment 2 — eight pings, replies to sequences 2, 4, 6 and 8 ##
+[2026-12-07T12:02:19+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             xdp_sock_prog     native   107  85660fbfaf1d42c0
+[exit 0]
+
+[2026-12-07T12:02:19+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -d link show dev veth-adv03
+19: veth-adv03@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 xdp qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 42:97:04:96:58:43 brd ff:ff:ff:ff:ff:ff link-netns veth-adv03 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 
+    veth addrgenmode eui64 numtxqueues 16 numrxqueues 16 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 
+    prog/xdp id 107 name xdp_sock_prog tag 85660fbfaf1d42c0 jited load_time 606403976010 created_by_uid 0 btf_id 264
+[exit 0]
+
+[2026-12-07T12:02:19+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 8 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.048 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=4 ttl=64 time=0.055 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=6 ttl=64 time=0.052 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=8 ttl=64 time=0.050 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+8 packets transmitted, 4 received, 50% packet loss, time 7204ms
+rtt min/avg/max/mdev = 0.048/0.051/0.055/0.002 ms
+[exit 0]
+
+## After stopping the app — check detachment and ping again ##
+[2026-12-07T12:02:41+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             <No XDP program loaded!>
+[exit 0]
+
+[2026-12-07T12:02:41+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 3 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=1 ttl=64 time=0.047 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.110 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=3 ttl=64 time=0.062 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2082ms
+rtt min/avg/max/mdev = 0.047/0.073/0.110/0.026 ms
+[exit 0]
+
+############################################################
+# ASSIGNMENT 3 STARTS HERE
+############################################################
+
+## Assignment 3 — all six pings receive replies ##
+[2026-12-07T12:02:43+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             <No XDP program loaded!>
+[exit 0]
+
+[2026-12-07T12:02:44+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             xsk_def_prog      native   124  11d92dfb60f84200
+[exit 0]
+
+[2026-12-07T12:02:44+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 ip -d link show dev veth-adv03
+19: veth-adv03@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 xdp qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 42:97:04:96:58:43 brd ff:ff:ff:ff:ff:ff link-netns veth-adv03 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 
+    veth addrgenmode eui64 numtxqueues 16 numrxqueues 16 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 
+    prog/xdp id 124 name xsk_def_prog tag 11d92dfb60f84200 jited load_time 630604279200 created_by_uid 0 btf_id 276
+[exit 0]
+
+[2026-12-07T12:02:44+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 6 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=1 ttl=64 time=0.115 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.047 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=3 ttl=64 time=0.040 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=4 ttl=64 time=0.046 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=5 ttl=64 time=0.032 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=6 ttl=64 time=0.046 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+6 packets transmitted, 6 received, 0% packet loss, time 5118ms
+rtt min/avg/max/mdev = 0.032/0.054/0.115/0.027 ms
+[exit 0]
+
+## After stopping the app — check detachment and ping again ##
+[2026-12-07T12:03:05+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/packet03-redirecting/xdp-loader status veth-adv03
+CURRENT XDP PROGRAM STATUS:
+
+Interface        Prio  Program name      Mode     ID   Tag               Chain actions
+--------------------------------------------------------------------------------------
+veth-adv03             <No XDP program loaded!>
+[exit 0]
+
+[2026-12-07T12:03:05+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- ping -c 3 -W 2
+Running ping from inside test environment:
+
+PING fc00:dead:cafe:1::1 (fc00:dead:cafe:1::1) 56 data bytes
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=1 ttl=64 time=0.031 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=2 ttl=64 time=0.091 ms
+64 bytes from fc00:dead:cafe:1::1: icmp_seq=3 ttl=64 time=0.073 ms
+
+--- fc00:dead:cafe:1::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2079ms
+rtt min/avg/max/mdev = 0.031/0.065/0.091/0.025 ms
+[exit 0]
+
+## Cleanup — remove the veth and both temporary namespaces ##
+[2026-12-07T12:03:08+03:30] /home/elor/Documents/Learning/MSC/Stack-Protocol/course-exercises/lab9/.build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP $ sudo -n ip netns exec l9srv-cb8608 /home/elor/Documents/Learning/MSC/Stack-Protocol/tools-codes-docs/xdp-tutorial/testenv/testenv.sh -n veth-adv03 -- teardown
+Tearing down environment 'veth-adv03'
+Cannot remove namespace file "/run/netns/veth-adv03": Device or resource busy
+Warning: Errors during teardown, partial environment may be left
+[exit 1]
+2026-12-07T12:03:36+03:30
++ sudo -n ip netns list
+l9srv-cb8608 (id: 3)
+veth-adv03 (id: 2)
++ for ns in veth-adv03 l9srv-cb8608
++ sudo -n ip netns list
++ awk '{print $1}'
++ grep -Fxq veth-adv03
++ sudo -n ip netns pids veth-adv03
++ sudo -n ip netns del veth-adv03
++ for ns in veth-adv03 l9srv-cb8608
++ sudo -n ip netns list
++ awk '{print $1}'
++ grep -Fxq l9srv-cb8608
++ sudo -n ip netns pids l9srv-cb8608
++ sudo -n ip netns del l9srv-cb8608
++ state=/tmp/xdp-tutorial-testlab
++ sudo -n test -f /tmp/xdp-tutorial-testlab/veth-adv03.state
++ sudo -n rm -f -- /tmp/xdp-tutorial-testlab/veth-adv03.state
++ sudo -n test -f /tmp/xdp-tutorial-testlab/current
+++ sudo -n cat /tmp/xdp-tutorial-testlab/current
++ test veth-adv03 = veth-adv03
++ sudo -n rm -f -- /tmp/xdp-tutorial-testlab/current
++ sudo -n ip netns list
++ sudo -n ip netns list
++ awk '{print $1}'
++ grep -Eq '^(veth-adv03|l9srv-cb8608)$'
++ pgrep -af '[.]build-run-20261207-115949-1cwlsv8e/advanced03-AF_XDP/af_xdp_user\.(true|false) -d'
++ echo 'Verified both lab namespaces removed; cleanup complete.'
+Verified both lab namespaces removed; cleanup complete.
+

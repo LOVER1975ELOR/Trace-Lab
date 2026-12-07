@@ -1,0 +1,36 @@
+Lab 8 — XDP forwarding
+
+Start with Lab8_Short_FA.pdf. Use the complete guide for source
+explanations and results/ for the recorded commands and observations.
+No root access is needed to read the terminal logs or verify the files:
+
+  sha256sum -c SHA256SUMS
+
+From this lab directory, prepare a separate upstream checkout:
+
+  lab_dir=$PWD
+  git clone https://github.com/xdp-project/xdp-tutorial.git xdp-tutorial
+  cd xdp-tutorial
+  git checkout --detach 4e2bf5658434e8ae12f281b9b182bb188766a319
+  git submodule update --init --recursive
+  cp "$lab_dir"/src/packet03-redirecting/*.c packet03-redirecting/
+  ./configure
+  make
+  cd packet03-redirecting
+  eval "$(../testenv/testenv.sh alias)"
+
+Install the dependencies listed in setup_dependencies.org at that revision
+before configuring. Use an XDP-capable kernel and sudo for the veth, XDP
+and packet capture steps. The saved run used 6.17.0-40-generic and an
+isolated network and mount namespace as its lab host.
+
+The C files are the saved starting sources verified against the hashes
+at the beginning of results/01-terminal-lab.log. For the static redirect
+in exercise 2, create the left/right pairs before rebuilding. Set dst in
+xdp_redirect_func to the MAC of l8t_left's inner veth0, src to the outer
+l8t_left MAC, and ifindex to the current l8t_left index. Run make again
+before loading the program. These values depend on the new interfaces.
+
+The five logs cover the controller and per-CPU snapshots (01), tcpdump
+(02), and the three router terminals (03–05). Follow the order in the
+short PDF. Page 19 restores forwarding and tears down the experiment.

@@ -1,0 +1,24 @@
+############################################################
+# ASSIGNMENT 3 STARTS HERE
+############################################################
+
+## Terminal 3 — Assignment 3 only — capture six IPv6 echo request and reply pairs ##
+[2026-12-07T12:02:44+03:30] $ sudo -n timeout -s INT 20 ip netns exec veth-adv03 tcpdump -l -ni veth0 -e -vv -c 12 icmp6
+tcpdump: listening on veth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:02:44.271685 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 1
+12:02:44.271739 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 1
+12:02:45.291190 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 2
+12:02:45.291213 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 2
+12:02:46.316104 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 3
+12:02:46.316122 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 3
+12:02:47.339092 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 4
+12:02:47.339114 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 4
+12:02:48.363076 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 5
+12:02:48.363090 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 5
+12:02:49.387159 1e:fd:7f:94:f1:6d > 42:97:04:96:58:43, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::2 > fc00:dead:cafe:1::1: [icmp6 sum ok] ICMP6, echo request, id 10734, seq 6
+12:02:49.387174 42:97:04:96:58:43 > 1e:fd:7f:94:f1:6d, ethertype IPv6 (0x86dd), length 118: (flowlabel 0xc92f8, hlim 64, next-header ICMPv6 (58) payload length: 64) fc00:dead:cafe:1::1 > fc00:dead:cafe:1::2: [icmp6 sum ok] ICMP6, echo reply, id 10734, seq 6
+12 packets captured
+12 packets received by filter
+0 packets dropped by kernel
+[exit 0]
+
