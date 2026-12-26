@@ -1,0 +1,50 @@
+Lab 10 — Reproduce Assignment 5
+
+Open Bash terminals in this directory of the repository:
+    cd "Assignment 5/10"
+Run that command from the Trace-Lab root. Confirm with pwd that each
+terminal is in the folder containing the Makefile. Use this folder in
+place of the original laptop path shown in the practical PDF.
+
+Environment
+    The recorded runs used Ubuntu 24.04, Linux 6.17.0-40-generic and
+    iperf 2. A compatible Linux system with XDP, BPF and perf support
+    can run the lab. For missing Ubuntu tools, see Practical Guide
+    Step 1. Its nmap package supplies both Nmap and Nping.
+
+Check and build
+    sha256sum -c SHA256SUMS
+    make
+    sudo ./build/monitor --check
+    make test
+
+    The kernel check loads the object without attaching. The controlled
+    test supplies private per-CPU values and verifies the 40/41 SYN/s
+    boundary. That test can run before creating the veth pair.
+
+Live tests
+    Follow commands.txt one numbered block at a time in the named terminal.
+    Run the traffic tests inside l10cli and keep them on the isolated
+    Lab 10 veth pair. The receiver is 192.0.2.1, the test source is
+    192.0.2.2, and the control source is 192.0.2.3.
+    Practical Guide Steps 3–8 show the expected observations and the
+    verified 49-, 50- and 60-port results, window rollover, blocking
+    and recovery. The packet parser's source and licenses are in vendor/.
+
+CPU comparison and tracing
+    Continue in commands.txt or use performance_commands.txt for the CPU
+    portion alone. Keep the CPU selections consistent across runs. On a
+    machine with a different CPU layout, choose three available logical
+    CPUs for the client, receiver and controller. Use the same choices
+    for the three cases except where no controller runs.
+    Read the controller's current pid and programId from START. Use its
+    pid for perf and its programId for BPF program information.
+    For the optional XDP hardware counters in Step 11.4, see PROVENANCE.md.
+    The system bpftool is sufficient for the build and map inspection.
+    The separate profiler is rebuilt from the stated Linux source revision
+    if needed. The ordinary runtime and perf steps work independently.
+
+Files
+    Lab10_Practical_Guide.pdf                  Commands and measured results
+    Lab10_Detailed_Code_Walkthrough_EN.pdf       Source and call-stack explanation
+    src/, tests/, vendor/, Makefile             Inputs for a clean build

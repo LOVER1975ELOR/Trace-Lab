@@ -1,0 +1,378 @@
+################################################################################
+##  LAB 10  |  COMMANDS
+################################################################################
+
+
+## Run one block at a time in the named terminal.
+## T1 = monitor and setup. T2 = server. T3 = client. T4 = measurements.
+
+################################################################################
+##  1  |  BUILD AND CHECK TOOLS
+################################################################################
+
+
+## 1.1  ALL TERMINALS  |  Open the lab folder.
+pwd  # Check that this terminal is in Trace-Lab/Assignment 5/10.
+
+## 1.2  T1  |  Verify the tools and build.
+command -v cc clang make pkg-config bpftool ip ping busybox curl nmap nping
+command -v perf mpstat iperf taskset ethtool
+make
+sudo ./build/monitor --check
+
+################################################################################
+##  2  |  ASSIGNMENT 1  |  CONTROLLED SYN RATE CHECK
+################################################################################
+
+
+## 2.1  T1  |  Check that 40 is normal and 41 raises RATE_ALERT.
+make test
+
+################################################################################
+##  3  |  PREPARE THE ISOLATED LAB NETWORK
+################################################################################
+
+
+## 3.1  T1  |  Check whether your Lab 10 pair already exists.
+sudo ip netns list
+
+## 3.2  T1  |  Create the pair only when both namespace names are free.
+sudo ip netns add l10srv
+sudo ip netns add l10cli
+sudo ip link add labIn netns l10srv type veth peer name labOut netns l10cli
+sudo ip -n l10srv link set lo up
+sudo ip -n l10cli link set lo up
+sudo ip -n l10srv addr add 192.0.2.1/24 dev labIn
+sudo ip -n l10cli addr add 192.0.2.2/24 dev labOut
+sudo ip -n l10cli addr add 192.0.2.3/24 dev labOut
+sudo ip -n l10srv link set labIn up
+sudo ip -n l10cli link set labOut up
+
+## 3.3  T1  |  Check that the veth ends are UP and have no default route.
+sudo ip -n l10srv -br addr show dev labIn
+sudo ip -n l10cli -br addr show dev labOut
+sudo ip -n l10srv route
+sudo ip -n l10cli route
+
+## 3.4  T1  |  On an existing Lab 10 pair, add .3 only if it is missing.
+sudo ip -n l10cli addr add 192.0.2.3/24 dev labOut
+
+################################################################################
+##  4  |  START HTTP AND CHECK BOTH SOURCE ADDRESSES
+################################################################################
+
+
+## 4.1  T2  |  Serve a temporary page. Leave this running through Assignment 2.
+WEB=$(mktemp -d)
+echo Lab10 > "$WEB/index.html"
+sudo ip netns exec l10srv busybox httpd -f -v \
+  -p 192.0.2.1:8080 -h "$WEB"
+
+## 4.2  T3  |  Define the HTTP request and check for two HTTP 200 responses.
+lab10Page() {
+  sudo ip netns exec l10cli curl --noproxy '*' -sS \
+    --max-time 2 --interface "$1" -o /dev/null \
+    -w "$1 HTTP %{http_code}\n" http://192.0.2.1:8080/
+}
+lab10Page 192.0.2.2
+lab10Page 192.0.2.3
+
+## 4.3  T3  |  Both pings should reply before any block is applied.
+sudo ip netns exec l10cli ping -I 192.0.2.2 -c 1 -W 1 192.0.2.1
+sudo ip netns exec l10cli ping -I 192.0.2.3 -c 1 -W 1 192.0.2.1
+
+################################################################################
+##  5  |  ASSIGNMENT 1  |  COUNT LIVE TCP SYNS
+################################################################################
+sudo bpftool map show
+
+bpftool gen skeleton build/monitor.bpf.o name lab10 \
+  | grep -B1 -A8 '^lab10__destroy('
+
+bpftool gen skeleton build/monitor.bpf.o name lab10 \
+  | grep -B1 -A15 '^lab10__open_and_load('
+
+bpftool gen skeleton build/monitor.bpf.o name lab10 \
+  | grep -oE 'lab10__[[:alnum:]_]+\(' \
+  | tr -d '(' \
+  | sort -u
+
+## 5.1  T1  |  Start rate-only mode. Wait for START.
+sudo ip netns exec l10srv ./build/monitor labIn --rate-only --syn-threshold 0
+
+## 5.2  T3  |  Make one real connection. In T1, check for one new SYN.
+lab10Page 192.0.2.2
+
+## 5.3  T3  |  Enter programId from T1 START. Run this prompt alone.
+read -rp 'Current programId from T1: ' PROG
+
+## 5.4  T3  |  Match the requestsByIp map ID to the program's map_ids.
+sudo bpftool prog show id "$PROG"
+sudo bpftool map show name requestsByIp
+
+## 5.5  T3  |  Enter the map ID. Run this prompt alone.
+read -rp 'requestsByIp map ID: ' REQUESTS
+
+## 5.6  T3  |  Read the live SYN count per CPU.
+sudo bpftool map dump id "$REQUESTS"
+
+## 5.7  T3  |  Send five SYNs to one port. Change -c to choose the count.
+sudo ip netns exec l10cli nping --tcp --flags SYN -e labOut \
+  -S 192.0.2.2 -p 40000 -c 5 --rate 5 192.0.2.1
+
+## 5.8  T3  |  Read the live map again. The .2 total should rise by five.
+sudo bpftool map dump id "$REQUESTS"
+
+## T1  |  Press Ctrl+C and wait for STOP.
+
+################################################################################
+##  6–8  |  ASSIGNMENT 2  |  DETECT, BLOCK AND RECOVER
+################################################################################
+
+
+## 6.1  T3  |  Check both source IPs and the route through labOut.
+sudo -v
+sudo ip -n l10cli -br -4 addr show dev labOut
+sudo ip -n l10cli route get 192.0.2.1
+
+## 6.2  T1  |  Start a fresh monitor with 50 ports, 10 seconds, 60-second block.
+sudo ip netns exec l10srv ./build/monitor labIn
+
+## 6.3  T3  |  Enter the new programId from START. Run this prompt alone.
+read -rp 'Current programId from T1: ' PROG
+
+## 6.4  T3  |  Match the blockedUntil map ID to this program's map_ids.
+sudo bpftool prog show id "$PROG"
+sudo bpftool map show name blockedUntil
+
+## 6.5  T3  |  Enter the blockedUntil ID. Run this prompt alone.
+read -rp 'blockedUntil map ID: ' BLOCK
+
+## 6.6  T3  |  Probe 60 ports from .2. In T1, wait for BLOCK_APPLIED.
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40000-40059 192.0.2.1
+
+## 7.1  T3  |  .2 should time out, .3 should reply, and XDP_DROP should rise.
+sudo bpftool map dump id "$BLOCK"
+sudo ip netns exec l10cli ping -I 192.0.2.2 -c 1 -W 1 192.0.2.1
+sudo ip netns exec l10cli ping -I 192.0.2.3 -c 1 -W 1 192.0.2.1
+
+## 7.2  T3  |  Enter only the comma-separated ports from SCAN_ALERT.
+read -rp 'Port list from SCAN_ALERT: ' PORTS
+
+## 7.3  T3  |  Count the unique ports. Expect 60 in this run.
+printf '%s\n' "$PORTS" | tr ',' '\n' | grep -Ex '[0-9]+' | sort -nu | wc -l
+
+## 8.1  T3  |  After BLOCK_EXPIRED in T1, confirm the map is empty and .2 replies.
+sudo bpftool map dump id "$BLOCK"
+sudo ip netns exec l10cli ping -I 192.0.2.2 -c 1 -W 1 192.0.2.1
+
+## T1  |  Press Ctrl+C and wait for STOP.
+
+################################################################################
+##  8  |  ASSIGNMENT 2  |  BOUNDARY, DUPLICATES AND SOURCE SELECTION (Can Pass)
+################################################################################
+
+
+## 8.2  T1  |  Start fresh for the 49-port test.
+sudo ip netns exec l10srv ./build/monitor labIn
+
+## 8.3  T3  |  After START, probe 49 ports. Expect PORTS, no block, and a reply.
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40000-40048 192.0.2.1
+sleep 11
+sudo ip netns exec l10cli ping -I 192.0.2.2 -c 1 -W 1 192.0.2.1
+
+## 8.4  T1  |  Press Ctrl+C, wait for STOP, then start fresh for exactly 50 ports.
+sudo ip netns exec l10srv ./build/monitor labIn
+
+## 8.5  T3  |  After START, probe exactly 50 ports from .2.
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40000-40049 192.0.2.1
+
+## 8.6  T3  |  After BLOCK_APPLIED, expect a timeout and an increase in XDP_DROP.
+sudo ip netns exec l10cli ping -I 192.0.2.2 -c 1 -W 1 192.0.2.1
+
+## 8.7  T1  |  Press Ctrl+C, wait for STOP, then start fresh for the window test.
+sudo ip netns exec l10srv ./build/monitor labIn
+
+## 8.8  T3  |  After START, run the entire block. Expect distinct=1 in each window.
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40000 192.0.2.1
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40000 192.0.2.1
+sleep 11
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.2 -p 40001 192.0.2.1
+
+## 8.9  T1  |  After window 2 is reported, press Ctrl+C and start a fresh monitor.
+sudo ip netns exec l10srv ./build/monitor labIn
+
+## 8.10  T3  |  Probe five ports from .3. Expect source=192.0.2.3 and distinct=5.
+sudo ip netns exec l10cli nmap -sS -n -Pn -e labOut \
+  -S 192.0.2.3 -p 40000-40004 192.0.2.1
+
+## T1  |  Press Ctrl+C and wait for STOP.
+
+################################################################################
+##  9  |  PREPARE ONCE
+################################################################################
+
+## 9.1  T1  |  Stop any previous Lab 10 monitor. Stop any HTTP server in T2.
+sudo ip -n l10srv -br addr show dev labIn
+sudo ip -n l10cli -br addr show dev labOut
+
+## 9.2  T1  |  Confirm UP on .1 and .2, then keep these settings for A, B and C.
+sudo ip netns exec l10cli ethtool -K labOut tso off gso off
+sudo ip netns exec l10srv ethtool -K labIn gro off
+
+## 9.3  T2  |  Start once. Wait for "Server listening". Leave running.
+sudo ip netns exec l10srv taskset -c 4 iperf -s -B 192.0.2.1 -p 5001
+
+## 9.4  T3 and T4  |  Run in each terminal before timing.
+pwd  # Check that this terminal is in Trace-Lab/Assignment 5/10.
+sudo -v
+
+################################################################################
+##  9.5  |  A  |  BASELINE
+################################################################################
+
+## T1  |  Check that labIn has no prog/xdp line. Leave T1 at the prompt.
+sudo ip -n l10srv -details link show dev labIn
+
+## T3  |  Run all three lines together.
+sudo ip -n l10srv -s link show dev labIn
+sudo ip netns exec l10cli taskset -c 2 iperf -c 192.0.2.1 \
+  -p 5001 -t 10 -b 20000000 -f m
+sudo ip -n l10srv -s link show dev labIn
+
+## T4  |  Start about two seconds after the transfer begins in T3.
+mpstat 1 4
+
+## Read T4 Average %idle and T3 bandwidth, RX packets before and after.
+
+################################################################################
+##  9.6  |  B  |  OBSERVE WITH THE BLOCK CHECK DISABLED
+################################################################################
+
+## T1  |  Wait for START with block=0s and the first PROFILE line.
+sudo ip netns exec l10srv taskset -c 6 ./build/monitor labIn --profile --block 0
+
+## T3  |  Repeat the same transfer.
+sudo ip -n l10srv -s link show dev labIn
+sudo ip netns exec l10cli taskset -c 2 iperf -c 192.0.2.1 \
+  -p 5001 -t 10 -b 20000000 -f m
+sudo ip -n l10srv -s link show dev labIn
+
+## T4  |  Start about two seconds after the transfer begins in T3.
+mpstat 1 4
+
+## Read T4 Average %idle and T3 bandwidth, RX packets before and after.
+## T1  |  After T3 finishes, read the next PROFILE line and check drop/error totals.
+## Press Ctrl+C in T1 only. Wait for STOP.
+
+################################################################################
+##  9.7  |  C  |  OBSERVE WITH THE DEFAULT BLOCK CHECK
+################################################################################
+
+## T1  |  Wait for START with block=60s and the first PROFILE line.
+sudo ip netns exec l10srv taskset -c 6 ./build/monitor labIn --profile
+
+## T3  |  Repeat the same transfer.
+sudo ip -n l10srv -s link show dev labIn
+sudo ip netns exec l10cli taskset -c 2 iperf -c 192.0.2.1 \
+  -p 5001 -t 10 -b 20000000 -f m
+sudo ip -n l10srv -s link show dev labIn
+
+## T4  |  Start about two seconds after the transfer begins in T3.
+mpstat 1 4
+
+## Read T4 Average %idle and T3 bandwidth, RX packets before and after.
+## T1  |  After T3 finishes, read the next PROFILE line and check drop/error totals.
+## Press Ctrl+C in T1 only. Wait for STOP.
+
+################################################################################
+##  9.8–10  |  COMPARE
+################################################################################
+
+## For the full comparison repeat only the A, B and C blocks in these orders.
+## Round 1 = A B C (completed above). Round 2 = B C A. Round 3 = C A B.
+## In each run take RX packets after minus RX packets before.
+## In B and C compare this difference with runs from the fresh monitor.
+## Read seconds, controllerCPU, % of one core and XDP ns/packet.
+## Check XDP_DROP, sourceErrors and portErrors. Compare the three medians.
+## Keep T2 running. Use a separate transfer for Step 11.
+
+################################################################################
+##  11  |  PERF AND XDP PROFILING
+################################################################################
+
+## 11.1  T1  |  Start a fresh monitor. Leave running through 11.9.
+sudo ip netns exec l10srv taskset -c 6 ./build/monitor labIn --profile
+
+## 11.2  T4  |  Run this line alone. Enter pid from T1 START.
+read -rp 'Current pid from T1: ' PID
+
+## T4  |  Run this line alone. Enter programId from the same START.
+read -rp 'Current programId from T1: ' PROG
+
+## T4  |  Confirm the PID and match the requestsByIp map ID to map_ids.
+ps -p "$PID" -o pid,comm,args
+sudo bpftool prog show id "$PROG"
+sudo bpftool map show name requestsByIp
+
+## 11.3  T3  |  Start one 20-second transfer.
+sudo ip netns exec l10cli taskset -c 2 iperf -c 192.0.2.1 \
+  -p 5001 -t 20 -b 20000000 -f m
+
+## 11.4  T4  |  Run both measurements as soon as T3 shows the connection.
+sudo perf stat -p "$PID" \
+  -e task-clock,context-switches,cycles,instructions --timeout 4000
+if test -x ./build/bpftool; then
+  sudo ./build/bpftool prog profile id "$PROG" duration 3 cycles instructions
+fi
+
+## 11.5  T3  |  Wait for the transfer to finish. Leave T1 running.
+## The source key stays in requestsByIp, so the controller continues reading it.
+
+## 11.6  T4  |  Read three map operations and the user-space call stacks.
+sudo perf trace -p "$PID" -e bpf --call-graph dwarf --max-events 3
+
+## 11.7  T4  |  Record two seconds of BPF syscall entries in memory.
+TRACE=$(mktemp -d /dev/shm/lab10.XXXXXX)
+sudo perf record -p "$PID" -e syscalls:sys_enter_bpf \
+  --call-graph dwarf -o "$TRACE/cpu.data" -- sleep 2
+
+## 11.8  T4  |  Inspect the stacks, captured sample count and lost samples.
+sudo perf script -i "$TRACE/cpu.data" | head -55
+sudo perf report --stdio --no-children -i "$TRACE/cpu.data" \
+  --sort=symbol --no-call-graph | head -24
+
+## 11.9  T4  |  Remove only this recording.
+sudo unlink "$TRACE/cpu.data"
+rmdir "$TRACE"
+unset TRACE
+
+################################################################################
+##  12  |  STOP AND VERIFY
+################################################################################
+
+## T1  |  Ctrl+C. Wait for STOP.
+## T2  |  Ctrl+C. Wait for the prompt.
+## T1  |  Check that prog/xdp is gone and both PID lists are empty.
+sudo ip -n l10srv -details link show dev labIn
+sudo ip netns pids l10srv
+sudo ip netns pids l10cli
+
+## To reuse the two namespaces, stop here. Resume at 9.1.
+## To remove the idle Lab 10 pair, run in T1 only after both PID lists are empty.
+sudo ip netns del l10cli
+sudo ip netns del l10srv
+sudo ip netns list
+
+## T2  |  Remove the temporary HTTP page created in Step 4.
+if [ -n "$WEB" ] && [ -f "$WEB/index.html" ]; then
+  unlink "$WEB/index.html"
+  rmdir "$WEB"
+  unset WEB
+fi
