@@ -11,7 +11,7 @@
 ################################################################################
 
 
-## 1.1  ALL TERMINALS  |  Open the lab folder.
+## 1.1  ALL TERMINALS  |  Enter Assignment 5/10 in your clone, then check the path.
 pwd  # Check that this terminal is in Trace-Lab/Assignment 5/10.
 
 ## 1.2  T1  |  Verify the tools and build.
@@ -19,6 +19,9 @@ command -v cc clang make pkg-config bpftool ip ping busybox curl nmap nping
 command -v perf mpstat iperf taskset ethtool
 make
 sudo ./build/monitor --check
+
+## T1  |  Optional. Show which libbpf the controller loads.
+ldd ./build/monitor | grep libbpf
 
 ################################################################################
 ##  2  |  ASSIGNMENT 1  |  CONTROLLED SYN RATE CHECK
@@ -56,6 +59,12 @@ sudo ip -n l10cli route
 
 ## 3.4  T1  |  On an existing Lab 10 pair, add .3 only if it is missing.
 sudo ip -n l10cli addr add 192.0.2.3/24 dev labOut
+
+## T1  |  Optional. List the addresses in both lab namespaces in one block.
+for ns in l10srv l10cli; do
+  printf '\n[%s]\n' "$ns"
+  sudo ip -n "$ns" -br addr
+done
 
 ################################################################################
 ##  4  |  START HTTP AND CHECK BOTH SOURCE ADDRESSES
@@ -122,6 +131,14 @@ sudo ip netns exec l10cli nping --tcp --flags SYN -e labOut \
 
 ## 5.8  T3  |  Read the live map again. The .2 total should rise by five.
 sudo bpftool map dump id "$REQUESTS"
+
+## T3  |  Optional. Choose one larger SYN batch while the rate-only monitor runs.
+## Both examples target the isolated lab server. Dump the live map again afterward.
+sudo ip netns exec l10cli nping --tcp --flags SYN -e labOut \
+  -S 192.0.2.2 -p 40000 -c 300 --rate 100 192.0.2.1
+
+sudo ip netns exec l10cli nping --tcp --flags SYN -e labOut \
+  -S 192.0.2.2 -p 8080 --rate 500 -c 100 192.0.2.1
 
 ## T1  |  Press Ctrl+C and wait for STOP.
 
@@ -323,7 +340,7 @@ sudo bpftool map show name requestsByIp
 
 ## 11.3  T3  |  Start one 20-second transfer.
 sudo ip netns exec l10cli taskset -c 2 iperf -c 192.0.2.1 \
-  -p 5001 -t 20 -b 20000000 -f m
+  -p 5001 -t 20 -b 20000000 -f m -i 1
 
 ## 11.4  T4  |  Run both measurements as soon as T3 shows the connection.
 sudo perf stat -p "$PID" \
@@ -352,6 +369,27 @@ sudo perf report --stdio --no-children -i "$TRACE/cpu.data" \
 sudo unlink "$TRACE/cpu.data"
 rmdir "$TRACE"
 unset TRACE
+
+################################################################################
+##  OPTIONAL  |  EXTRA RUNS BEFORE CLEANUP
+################################################################################
+
+## T1  |  Before each separate run, stop the previous monitor and wait for STOP.
+## Enable SYN rate, port detection, blocking and profiling with explicit settings.
+sudo ip netns exec l10srv ./build/monitor labIn \
+  --syn-threshold 40 --port-threshold 50 --window 10 --block 60 --profile
+
+## T1  |  Alternate settings for a separate run. Stop it before switching back.
+sudo ip netns exec l10srv ./build/monitor labIn \
+  --port-threshold 30 --window 15 --block 20
+
+## T3  |  With the profiled monitor and T2 iperf server running, try a higher load.
+## The requested rate is 20 Gbit/s. Read the achieved rate in the iperf output.
+## Keep this result separate from the 20 Mbit/s A/B/C comparisons.
+sudo ip -n l10srv -s link show dev labIn
+sudo ip netns exec l10cli iperf -c 192.0.2.1 \
+  -p 5001 -t 10 -b 20000000000 -f m
+sudo ip -n l10srv -s link show dev labIn
 
 ################################################################################
 ##  12  |  STOP AND VERIFY
